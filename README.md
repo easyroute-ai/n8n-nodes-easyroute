@@ -1,6 +1,11 @@
 # n8n-nodes-easyroute
 
-An EasyRoute community node for [n8n](https://n8n.io/). EasyRoute provides an OpenAI-compatible API gateway for multiple AI model providers through one API key. This package talks only to EasyRoute's public API, not directly to those providers. It is not yet published or verified by n8n and does not imply any partnership with n8n or model vendors.
+**EasyRoute — AI models at better prices.** [Pricing](https://easyroute.space/en/pricing)
+
+Standard PAYG example, no subscription (2026-12-28, USD per 1M tokens): DeepSeek V4.1 Flash — $0.158349 input / $0.633398 output. [Current pricing](https://easyroute.space/en/pricing).
+
+
+An EasyRoute community node for [n8n](https://n8n.io/). EasyRoute provides an OpenAI-compatible API gateway for multiple AI model providers through one API key. This package talks only to EasyRoute's public API, not directly to those providers. The source is public on GitHub, but the package is not yet published on npm or verified by n8n and does not imply any partnership with n8n or model vendors.
 
 ## Installation
 
@@ -8,7 +13,7 @@ After publication, install `n8n-nodes-easyroute` using the [community node insta
 
 ## Credentials
 
-1. Open [EasyRoute](https://easyroute.space/) and create a dedicated API key. Set the model and spending limits appropriate for your workflow.
+1. Open [EasyRoute](https://easyroute.space/go/github_n8n_node) and create a dedicated API key. Set the model and spending limits appropriate for your workflow.
 2. In n8n, create an **EasyRoute API** credential and paste the key in the **API Key** field. Do not include the word `Bearer`; the node adds it. Never put the key in an exported workflow or a text parameter.
 3. The credential check calls `GET https://api.easyroute.space/v1/models`; no model inference is needed.
 
