@@ -1,0 +1,140 @@
+import { NodeConnectionTypes, type INodeType, type INodeTypeDescription } from 'n8n-workflow';
+
+export class Easyroute implements INodeType {
+	description: INodeTypeDescription = {
+		displayName: 'EasyRoute',
+		name: 'easyroute',
+		icon: { light: 'file:easyroute.png', dark: 'file:easyroute.png' },
+		group: ['transform'],
+		version: 1,
+		subtitle: '={{$parameter["operation"] + ": " + $parameter["resource"]}}',
+		description: 'List available AI models and generate chat completions through the EasyRoute API',
+		defaults: { name: 'EasyRoute' },
+		usableAsTool: true,
+		inputs: [NodeConnectionTypes.Main],
+		outputs: [NodeConnectionTypes.Main],
+		credentials: [{ name: 'easyrouteApi', required: true }],
+		requestDefaults: {
+			baseURL: 'https://api.easyroute.space/v1',
+			headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+			disableFollowRedirect: true,
+			json: true,
+		},
+		properties: [
+			{
+				displayName: 'Resource',
+				name: 'resource',
+				type: 'options',
+				noDataExpression: true,
+				options: [
+					{ name: 'Chat Completion', value: 'chatCompletion' },
+					{ name: 'Model', value: 'model' },
+				],
+				default: 'chatCompletion',
+			},
+			{
+				displayName: 'Operation',
+				name: 'operation',
+				type: 'options',
+				noDataExpression: true,
+				displayOptions: { show: { resource: ['chatCompletion'] } },
+				options: [
+					{
+						name: 'Create',
+						value: 'create',
+						action: 'Create a chat completion',
+						description: 'Generate a non-streaming chat completion',
+						routing: {
+							request: {
+								method: 'POST',
+								url: '/chat/completions',
+								body: {
+									model: '={{$parameter.model}}',
+									messages: '={{$parameter.additionalFields?.systemMessage ? [{role: "system", content: $parameter.additionalFields?.systemMessage}, {role: "user", content: $parameter.prompt}] : [{role: "user", content: $parameter.prompt}]}}',
+									max_completion_tokens: '={{$parameter.maxTokens}}',
+									stream: false,
+								},
+							},
+						},
+					},
+				],
+				default: 'create',
+			},
+			{
+				displayName: 'Operation',
+				name: 'operation',
+				type: 'options',
+				noDataExpression: true,
+				displayOptions: { show: { resource: ['model'] } },
+				options: [
+					{
+						name: 'Get Many',
+						value: 'getMany',
+						action: 'Get many models',
+						description: 'List models visible to the API key',
+						routing: {
+							request: { method: 'GET', url: '/models' },
+							output: { postReceive: [{ type: 'rootProperty', properties: { property: 'data' } }] },
+						},
+					},
+				],
+				default: 'getMany',
+			},
+			{
+				displayName: 'Model ID',
+				name: 'model',
+				type: 'string',
+				required: true,
+				default: '',
+				placeholder: 'e.g. deepseek-v4.1-flash',
+				description: 'Model ID from the Model: Get Many operation or the EasyRoute model catalog',
+				displayOptions: { show: { resource: ['chatCompletion'], operation: ['create'] } },
+			},
+			{
+				displayName: 'User Message',
+				name: 'prompt',
+				type: 'string',
+				required: true,
+				typeOptions: { rows: 4 },
+				default: '',
+				description: 'Text of the user message to generate a response to',
+				displayOptions: { show: { resource: ['chatCompletion'], operation: ['create'] } },
+			},
+			{
+				displayName: 'Max Tokens',
+				name: 'maxTokens',
+				type: 'number',
+				required: true,
+				typeOptions: { minValue: 1, numberPrecision: 0 },
+				default: 256,
+				description: 'Maximum number of tokens requested in the completion; model-specific limits apply',
+				displayOptions: { show: { resource: ['chatCompletion'], operation: ['create'] } },
+			},
+			{
+				displayName: 'Additional Fields',
+				name: 'additionalFields',
+				type: 'collection',
+				placeholder: 'Add Field',
+				default: {},
+				options: [
+					{
+						displayName: 'System Message',
+						name: 'systemMessage',
+						type: 'string',
+						typeOptions: { rows: 3 },
+						default: '',
+						description: 'Optional system instructions for the model',
+					},
+				],
+				displayOptions: { show: { resource: ['chatCompletion'], operation: ['create'] } },
+			},
+			{
+				displayName: 'Chat completion requests are metered and use your EasyRoute API balance',
+				name: 'billingNotice',
+				type: 'notice',
+				default: '',
+				displayOptions: { show: { resource: ['chatCompletion'], operation: ['create'] } },
+			},
+		],
+	};
+}
