@@ -1,0 +1,31 @@
+# Based on the official n8n-node scaffold. No release without intentionally pushing a version tag.
+# Configure npm Trusted Publishing for this repository and publish.yml before the release.
+# If first publication requires a granular npm token, put it only in the NPM_TOKEN repository secret.
+name: Publish
+on:
+  push:
+    tags: ['*.*.*']
+permissions:
+  contents: read
+  id-token: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          registry-url: https://registry.npmjs.org
+          cache: npm
+      - name: Verify release tag
+        run: test "$GITHUB_REF_NAME" = "$(node -p 'require("./package.json").version')"
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build
+      - run: npm test
+      - run: npm pack --dry-run
+      - name: Publish with provenance
+        run: npm publish --access public --provenance
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
