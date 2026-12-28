@@ -1,31 +1,45 @@
-# Based on the official n8n-node scaffold. No release without intentionally pushing a version tag.
-# Configure npm Trusted Publishing for this repository and publish.yml before the release.
-# If first publication requires a granular npm token, put it only in the NPM_TOKEN repository secret.
-name: Publish
+# Based on the official n8n-node scaffold.
+# A deliberate version tag stages the package; only an npm maintainer with 2FA can promote it.
+# Bootstrap with a narrow, short-lived stage-only NPM_TOKEN (no bypass 2FA).
+# After the first release, configure npm Trusted Publishing with stage-only permission.
+name: Stage npm release
 on:
   push:
     tags: ['*.*.*']
 permissions:
   contents: read
   id-token: write
+concurrency:
+  group: npm-stage-${{ github.ref }}
+  cancel-in-progress: false
 jobs:
   publish:
+    if: github.repository == 'easyroute-ai/n8n-nodes-easyroute' && github.ref_type == 'tag'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
           registry-url: https://registry.npmjs.org
-          cache: npm
+      - name: Use tested npm version with staged publishing support
+        run: |
+          npm install --global npm@11.21.3 --ignore-scripts
+          node --version
+          npm --version
+          test "$(npm --version)" = '11.21.3'
       - name: Verify release tag
-        run: test "$GITHUB_REF_NAME" = "$(node -p 'require("./package.json").version')"
+        run: |
+          test "$GITHUB_REF_NAME" = "$(node -p 'require("./package.json").version')"
+          test "$(node -p 'require("./package.json").name')" = 'n8n-nodes-easyroute'
       - run: npm ci
       - run: npm run lint
       - run: npm run build
       - run: npm test
       - run: npm pack --dry-run
-      - name: Publish with provenance
-        run: npm publish --access public --provenance
+      - name: Stage with provenance; approval is separate
+        run: npm stage publish --access public --provenance --ignore-scripts
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
