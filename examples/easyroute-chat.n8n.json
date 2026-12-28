@@ -1,0 +1,73 @@
+{
+  "name": "EasyRoute — list models and draft a response",
+  "active": false,
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "6f07d127-782f-4fdf-8fd7-1d63fd7265e4",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "model",
+        "operation": "getMany"
+      },
+      "id": "24586d7c-e24c-4911-927d-fdfc52bc4caf",
+      "name": "List models",
+      "type": "n8n-nodes-easyroute.easyroute",
+      "typeVersion": 1,
+      "position": [
+        240,
+        -120
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "chatCompletion",
+        "operation": "create",
+        "model": "deepseek-v4.1-flash",
+        "prompt": "Write a two-sentence explanation of how a fictional support desk can use an API.",
+        "maxTokens": 128,
+        "additionalFields": {
+          "systemMessage": "Return plain text for human review only."
+        }
+      },
+      "id": "25502106-3554-40fd-8a55-76a09a1ef86c",
+      "name": "Draft response (metered)",
+      "type": "n8n-nodes-easyroute.easyroute",
+      "typeVersion": 1,
+      "position": [
+        240,
+        120
+      ],
+      "disabled": true
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "List models",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Draft response (metered)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
